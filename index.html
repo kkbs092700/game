@@ -1,0 +1,63 @@
+import pygame
+
+# 상태 상수 정의
+IDLE, MOVE, PUNCH, KICK, SPECIAL = 0, 1, 2, 3, 4
+
+class Player:
+    def __init__(self, x, y):
+        self.rect = pygame.Rect(x, y, 50, 100)
+        self.state = IDLE
+        self.action_timer = 0  # 공격 지속 시간 체크
+        self.direction = 1     # 1: 오른쪽, -1: 왼쪽
+        self.projectiles = []  # 장풍 담는 리스트
+
+    def handle_input(self):
+        keys = pygame.key.get_pressed()
+        
+        # 공격 중이 아닐 때만 이동 가능
+        if self.state in [IDLE, MOVE]:
+            if keys[pygame.K_LEFT]:
+                self.rect.x -= 5
+                self.direction = -1
+                self.state = MOVE
+            elif keys[pygame.K_RIGHT]:
+                self.rect.x += 5
+                self.direction = 1
+                self.state = MOVE
+            else:
+                self.state = IDLE
+
+            # 공격 입력
+            if keys[pygame.K_z]: # 주먹
+                self.start_action(PUNCH, 10) # 10프레임 동안 유지
+            elif keys[pygame.K_x]: # 발차기
+                self.start_action(KICK, 15)
+            elif keys[pygame.K_c]: # 필살기
+                self.start_action(SPECIAL, 20)
+                self.shoot_fireball()
+
+    def start_action(self, state, duration):
+        self.state = state
+        self.action_timer = duration
+
+    def update(self):
+        # 타이머 감소 및 상태 복구
+        if self.action_timer > 0:
+            self.action_timer -= 1
+        else:
+            self.state = IDLE
+            
+        # 장풍 이동 업데이트
+        for p in self.projectiles[:]:
+            p.x += 10 * self.direction
+            if p.x < 0 or p.x > 800: self.projectiles.remove(p)
+
+    def shoot_fireball(self):
+        # 현재 위치에서 장풍 생성
+        new_p = pygame.Rect(self.rect.x, self.rect.y + 20, 20, 20)
+        self.projectiles.append(new_p)
+
+# 메인 루프에서 실행될 부분
+# player.handle_input()
+# player.update()
+# draw_player_based_on_state()
